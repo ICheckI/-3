@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Testing</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f6f8;
+      color: #222;
+    }
+
+    header {
+      background: #111827;
+      color: white;
+      padding: 20px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cart-btn {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .container {
+      padding: 40px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 25px;
+      margin-top: 30px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+
+    .card img {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+    }
+
+    .card-content {
+      padding: 20px;
+    }
+
+    .card button {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      background: #10b981;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .cart-panel {
+      position: fixed;
+      top: 0;
+      right: -420px;
+      width: 380px;
+      max-width: 100%;
+      height: 100vh;
+      background: white;
+      box-shadow: -8px 0 25px rgba(0,0,0,0.15);
+      transition: 0.3s;
+      padding: 25px;
+      z-index: 10;
+      overflow-y: auto;
+    }
+
+    .cart-panel.active {
+      right: 0;
+    }
+
+    .close-btn {
+      background: #ef4444;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      float: right;
+    }
+
+    .cart-item {
+      padding: 12px 0;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .test-btn {
+      margin-top: 25px;
+      width: 100%;
+      padding: 14px;
+      background: #111827;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .fly-item {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      border-radius: 12px;
+      overflow: hidden;
+      transition: all 0.8s cubic-bezier(.2,.8,.2,1);
+      box-shadow: 0 10px 30px rgba(0,0,0,.3);
+    }
+
+    .cart-bounce {
+      animation: cartBounce .4s ease;
+    }
+
+    @keyframes cartBounce {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.25); }
+      100% { transform: scale(1); }
+    }
+
+    .success-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.75);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 99999;
+      overflow: hidden;
+    }
+
+    .success-overlay.show {
+      display: flex;
+    }
+
+    .success-content {
+      text-align: center;
+      color: white;
+      z-index: 2;
+    }
+
+    .big-check {
+      width: 180px;
+      height: 180px;
+      margin: auto;
+      border-radius: 50%;
+      background: #22c55e;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 110px;
+      animation: popSuccess .7s ease;
+    }
+
+    .success-content h1 {
+      margin-top: 25px;
+      font-size: 42px;
+    }
+
+    @keyframes popSuccess {
+      0% { transform: scale(0); }
+      70% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    #confettiCanvas {
+      position: absolute;
+      inset: 0;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h2>Product Testing</h2>
+  <button class="cart-btn" onclick="toggleCart()" id="cartButton">
+    Cart 🛒 <span id="cartCount">0</span>
+  </button>
+</header>
+
+<div class="container">
+  <h1>Choose Categories for Testing</h1>
+  <p>Select products you would like to receive for testing.</p>
+
+  <div class="grid" id="productGrid"></div>
+</div>
+
+<div class="cart-panel" id="cartPanel">
+  <button class="close-btn" onclick="toggleCart()">Close</button>
+  <h2>Your Cart</h2>
+
+  <div id="cartItems"></div>
+
+  <button class="test-btn" onclick="getTestProducts()">Get for Testing</button>
+</div>
+
+<div class="success-overlay" id="successOverlay">
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="success-content">
+    <div class="big-check">✓</div>
+    <h1>Product is on the way</h1>
+  </div>
+</div>
+
+<script>
+  const products = [
+    {
+      name: "Cosmetics",
+      image: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+      name: "Clothes",
+      image: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+      name: "Shoes",
+      image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+      name: "Bikes",
+      image: "https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+      name: "Scooters",
+      image: "https://images.unsplash.com/photo-1603102859961-64b17d43580d?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+      name: "Accessories",
+      image: "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=80"
+    }
+  ];
+
+  const cart = [];
+
+  const productGrid = document.getElementById("productGrid");
+  const cartItems = document.getElementById("cartItems");
+  const cartCount = document.getElementById("cartCount");
+
+  function renderProducts() {
+    productGrid.innerHTML = "";
+
+    products.forEach((product, index) => {
+      productGrid.innerHTML += `
+        <div class="card">
+          <img src="${product.image}" alt="${product.name}">
+          <div class="card-content">
+            <h3>${product.name}</h3>
+            <p>Available for product testing.</p>
+            <button onclick="addToCart(${index})">Add to Cart</button>
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  function addToCart(index) {
+    const cards = document.querySelectorAll(".card");
+    const card = cards[index];
+
+    const img = card.querySelector("img");
+    const cartBtn = document.getElementById("cartButton");
+
+    const imgRect = img.getBoundingClientRect();
+    const cartRect = cartBtn.getBoundingClientRect();
+
+    const flyImg = img.cloneNode(true);
+    flyImg.classList.add("fly-item");
+
+    flyImg.style.left = imgRect.left + "px";
+    flyImg.style.top = imgRect.top + "px";
+    flyImg.style.width = imgRect.width + "px";
+    flyImg.style.height = imgRect.height + "px";
+
+    document.body.appendChild(flyImg);
+
+    requestAnimationFrame(() => {
+      flyImg.style.left = cartRect.left + cartRect.width / 2 - 20 + "px";
+      flyImg.style.top = cartRect.top + cartRect.height / 2 - 20 + "px";
+      flyImg.style.width = "40px";
+      flyImg.style.height = "40px";
+      flyImg.style.opacity = "0";
+      flyImg.style.transform = "scale(.2)";
+    });
+
+    setTimeout(() => {
+      flyImg.remove();
+      cart.push(products[index]);
+      updateCart();
+
+      cartBtn.classList.add("cart-bounce");
+
+      setTimeout(() => {
+        cartBtn.classList.remove("cart-bounce");
+      }, 400);
+    }, 800);
+  }
+
+  function updateCart() {
+    cartCount.textContent = cart.length;
+    cartItems.innerHTML = "";
+
+    if (cart.length === 0) {
+      cartItems.innerHTML = "<p>Your cart is empty.</p>";
+      return;
+    }
+
+    cart.forEach((item) => {
+      cartItems.innerHTML += `
+        <div class="cart-item">
+          <strong>${item.name}</strong>
+          <p>Ready for testing.</p>
+        </div>
+      `;
+    });
+  }
+
+  function toggleCart() {
+    document.getElementById("cartPanel").classList.toggle("active");
+  }
+
+  function getTestProducts() {
+    if (cart.length === 0) {
+      alert("Your cart is empty.");
+      return;
+    }
+
+    const overlay = document.getElementById("successOverlay");
+    overlay.classList.add("show");
+
+    startConfetti();
+  }
+
+  function startConfetti() {
+    const canvas = document.getElementById("confettiCanvas");
+    const ctx = canvas.getContext("2d");
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const pieces = [];
+
+    for (let i = 0; i < 250; i++) {
+      pieces.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        w: 8 + Math.random() * 8,
+        h: 8 + Math.random() * 8,
+        speed: 2 + Math.random() * 6,
+        rotation: Math.random() * 360,
+        color: [
+          "#22c55e",
+          "#3b82f6",
+          "#f59e0b",
+          "#ef4444",
+          "#ec4899",
+          "#8b5cf6"
+        ][Math.floor(Math.random() * 6)]
+      });
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      pieces.forEach(p => {
+        p.y += p.speed;
+        p.rotation += 2;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation * Math.PI / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+
+        if (p.y > canvas.height + 50) {
+          p.y = -20;
+        }
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  }
+
+  renderProducts();
+  updateCart();
+</script>
+
+</body>
+</html>
